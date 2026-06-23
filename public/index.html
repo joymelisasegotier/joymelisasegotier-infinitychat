@@ -86,7 +86,7 @@
     <div class="chat-app-container">
 
         <!-- SIDEBAR -->
-        <aside class="sidebar">
+        <aside class="sidebar" id="chat-sidebar">
             <div class="sidebar-header">
                 <div class="brand">
                     <span class="brand-icon">💬</span>
@@ -167,13 +167,21 @@
                 </div>
             </div>
         </aside>
+        <button type="button" class="sidebar-backdrop" aria-label="Close navigation" onclick="closeMobileSidebar()"></button>
 
         <!-- CENTRAL MESSAGING PANEL -->
         <main class="chat-panel">
             <div class="chat-header" style="display: flex; justify-content: space-between; align-items: center;">
-                <div class="chat-header-info">
-                    <div class="chat-header-title" id="active-chat-title">Lounge Chat</div>
-                    <div class="chat-header-subtitle" id="active-chat-subtitle">Secure, real-time message stream</div>
+                <div class="chat-header-left">
+                    <button type="button" class="mobile-sidebar-toggle" onclick="openMobileSidebar()" aria-label="Open navigation" aria-controls="chat-sidebar" aria-expanded="false">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                    <div class="chat-header-info">
+                        <div class="chat-header-title" id="active-chat-title">Lounge Chat</div>
+                        <div class="chat-header-subtitle" id="active-chat-subtitle">Secure, real-time message stream</div>
+                    </div>
                 </div>
                 <div class="chat-header-actions" id="chat-header-actions" style="display:none;">
                     <button id="group-settings-btn" class="icon-action-btn" type="button" onclick="toggleGroupMenu()" title="Group settings">⚙</button>
@@ -426,6 +434,7 @@ const messageInput = document.getElementById('composer-message-input');
 const sendBtn = document.getElementById('composer-send-btn');
 const attachmentMenu = document.getElementById('attachment-menu');
 const emojiMenu = document.getElementById('emoji-menu');
+const mobileSidebarToggle = document.querySelector('.mobile-sidebar-toggle');
 
 const myAvatarImg = document.getElementById('my-profile-avatar');
 const myProfileName = document.getElementById('my-profile-name');
@@ -457,6 +466,30 @@ const groupMembersDrawer = document.getElementById('group-members-drawer');
 const groupMembersTitle = document.getElementById('group-members-title');
 const groupMembersCount = document.getElementById('group-members-count');
 const groupMembersList = document.getElementById('group-members-list');
+
+function setMobileSidebarOpen(isOpen) {
+    document.body.classList.toggle('sidebar-open', isOpen);
+    if (mobileSidebarToggle) {
+        mobileSidebarToggle.setAttribute('aria-expanded', String(isOpen));
+    }
+}
+
+function openMobileSidebar() {
+    setMobileSidebarOpen(true);
+}
+
+function closeMobileSidebar() {
+    setMobileSidebarOpen(false);
+}
+
+function selectSidebarRoom(roomId) {
+    closeMobileSidebar();
+    switchRoom(roomId);
+}
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeMobileSidebar();
+});
 
 function escapeHtml(value) {
     const div = document.createElement('div');
@@ -976,7 +1009,7 @@ function renderRoomsAndGroups() {
 
     const loungeEl = document.createElement('div');
     loungeEl.className = `online-user-item ${loungeSelected}`;
-    loungeEl.onclick = () => switchRoom('lounge');
+    loungeEl.onclick = () => selectSidebarRoom('lounge');
     loungeEl.innerHTML = `
         <div class="avatar-wrapper"><span class="room-icon-badge">💬</span></div>
         <div class="online-user-name">Lounge Chat</div>
@@ -990,7 +1023,7 @@ function renderRoomsAndGroups() {
         const unread = unreadCounts[groupRoomId] ? `<span class="unread-badge">${unreadCounts[groupRoomId]}</span>` : '';
         const el = document.createElement('div');
         el.className = `online-user-item ${isSelected}`;
-        el.onclick = () => switchRoom(groupRoomId);
+        el.onclick = () => selectSidebarRoom(groupRoomId);
         const avatarHtml = group.avatar
             ? `<img src="${group.avatar}" style="width:100%; height:100%; border-radius:50%; object-fit:cover;">`
             : '<span class="room-icon-badge">👥</span>';
@@ -1030,7 +1063,7 @@ function renderDirectMessages() {
         const unread = unreadCounts[dmRoomId] ? `<span class="unread-badge">${unreadCounts[dmRoomId]}</span>` : '';
         const el = document.createElement('div');
         el.className = `online-user-item ${isSelected}`;
-        el.onclick = () => switchRoom(dmRoomId);
+        el.onclick = () => selectSidebarRoom(dmRoomId);
         el.innerHTML = `
             <div class="avatar-wrapper">
                 <img src="${avatarSrc}" alt="${user.username}" class="online-user-avatar" onerror="this.onerror=null; this.src='${buildAvatarDataUrl('👤')}';">
@@ -1574,6 +1607,7 @@ function handleSendMessage(event) {
 }
 
 async function handleLogout() {
+    closeMobileSidebar();
     try {
         await fetch('/api/auth/logout', { method: 'POST' });
     } catch (e) {
@@ -1656,7 +1690,7 @@ function renderDirectMessages() {
         const unread = unreadCounts[dmRoomId] ? `<span class="unread-badge">${unreadCounts[dmRoomId]}</span>` : '';
         const el = document.createElement('div');
         el.className = `online-user-item ${isSelected}`;
-        el.onclick = () => switchRoom(dmRoomId);
+        el.onclick = () => selectSidebarRoom(dmRoomId);
         el.innerHTML = `
             <div class="avatar-wrapper">
                 <img src="${avatarSrc}" alt="${escapeHtml(user.username)}" class="online-user-avatar" onerror="this.onerror=null; this.src='${buildAvatarDataUrl('👤')}';">
